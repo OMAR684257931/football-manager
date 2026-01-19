@@ -1,0 +1,58 @@
+generator client {
+  provider      = "prisma-client-js"
+  binaryTargets = ["native", "linux-musl-openssl-3.0.x"]
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// 1. User Model (Auth)
+model User {
+  id        Int      @id @default(autoincrement())
+  email     String   @unique
+  password  String   // Hashed password
+  team      Team?    // One User has One Team
+  createdAt DateTime @default(now())
+}
+
+// 2. Team Model
+model Team {
+  id        Int      @id @default(autoincrement())
+  name      String   @default("My Team") // Default name, can be changed
+  country   String?
+  // Default budget is 5,000,000 as per requirements
+  budget    Decimal  @default(5000000) @db.Decimal(15, 2)
+
+  userId    Int      @unique
+  user      User     @relation(fields: [userId], references: [id])
+
+  players   Player[]
+  createdAt DateTime @default(now())
+}
+
+// 3. Player Model
+model Player {
+  id           Int       @id @default(autoincrement())
+  firstName    String
+  lastName     String
+  age          Int       @default(20)
+  position     Position  // Enum: GK, Defender, Midfielder, Attacker
+
+  value        Decimal   @db.Decimal(15, 2) // The generated value of the player
+  askingPrice  Decimal?  @db.Decimal(15, 2) // Only set if user puts player on market
+
+  teamId       Int
+  team         Team      @relation(fields: [teamId], references: [id])
+
+  isOnTransferList Boolean @default(false)
+}
+
+// 4. Enums
+enum Position {
+  GOALKEEPER
+  DEFENDER
+  MIDFIELDER
+  ATTACKER
+}
